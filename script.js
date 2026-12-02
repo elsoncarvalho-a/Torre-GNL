@@ -325,12 +325,17 @@ async function loadSheetData() {
 function renderSource() {
   document.querySelector("#periodRange").textContent = `▣ ${p.range} | fonte: ${dashboardData.fonte.arquivo}`;
   const entries = Object.entries(dashboardData.periods || {});
-  document.querySelector("#periodButtons").innerHTML = entries.map(([key, period]) => (
-    `<button type="button" class="${key === selectedPeriodKey ? "active" : ""}" data-period="${key}">${period.label}</button>`
-  )).join("");
-  document.querySelectorAll("#periodButtons button").forEach(button => {
-    button.addEventListener("click", () => selectPeriod(button.dataset.period));
-  });
+  const select = document.querySelector("#periodSelect");
+  select.replaceChildren(...entries.map(([key, period]) => {
+    // Read the existing period catalog; never create or transform financial data.
+    const year = String(period.range || "").match(/\b(?:19|20)\d{2}\b/)?.[0];
+    const label = year && !String(period.label).includes(year) ? `${period.label} / ${year}` : period.label;
+    return new Option(label, key, false, key === selectedPeriodKey);
+  }));
+  select.onchange = () => selectPeriod(select.value);
+  // Read-only snapshot for the monthly reference/export view; calculation state stays private.
+  window.GNLMonthlyView = cloneData({ key: selectedPeriodKey, period: p, periods: dashboardData.periods, source: dashboardData.fonte });
+  window.dispatchEvent(new CustomEvent("gnl:period-rendered", { detail: window.GNLMonthlyView }));
 }
 
 function selectPeriod(key) {
@@ -349,18 +354,7 @@ function applyLayoutFixes() {
     `;
   }
 
-  const comparePanel = document.querySelector(".compare-panel .table-wrap");
-  if (comparePanel && !document.querySelector("#monthComparisonBody")) {
-    comparePanel.insertAdjacentHTML("beforebegin", `
-      <div class="month-compare">
-        <h3>Comparativo mensal</h3>
-        <table>
-          <thead><tr id="monthComparisonHead"></tr></thead>
-          <tbody id="monthComparisonBody"></tbody>
-        </table>
-      </div>
-    `);
-  }
+
 }
 
 function renderKpis() {
@@ -464,6 +458,7 @@ function renderMonthComparison() {
     ["Custo GNL", "costGnl", "R$/km", nf],
     ["Economia operacional", "economy", "%", nf1]
   ];
+  renderMonthlyCharts(visiblePeriods, rows);
   if (head) {
     head.innerHTML = [
       "<th>Indicador</th>",
@@ -479,6 +474,49 @@ function renderMonthComparison() {
     const periodCells = visiblePeriods.map(period => `<td>${formatComparisonValue(period?.[field], unit, formatter)}</td>`).join("");
     return `<tr><td>${name}</td>${periodCells}<td class="variation ${cls}">${delta >= 0 ? "+" : ""}${nf1.format(delta)}%</td></tr>`;
   }).join("");
+}
+
+// Presentation only: charts consume the same periods, fields and formatters as the table.
+function renderMonthlyCharts(periods, rows) {
+  const host = document.getElementById("monthlyCharts");
+  if (!host) return;
+  const escape = value => String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+  host.innerHTML = rows.map(([name, field, unit, formatter], index) => {
+    const values = periods.map(period => Number(period[field]) || 0);
+    const latest = formatComparisonValue(values[values.length - 1], unit, formatter);
+    return `<article class="monthly-chart"><h3 id="chart-title-${index}">${escape(name)}</h3><strong>${escape(latest)}</strong><span class="chart-latest">Último fechamento disponível</span><div class="chart-plot" data-chart="${index}"></div></article>`;
+  }).join("");
+  const draw = () => rows.forEach(([name, field, unit, formatter], index) => {
+    const plot = host.querySelector(`[data-chart="${index}"]`);
+    const width = Math.max(260, Math.floor(plot.clientWidth));
+    const height = 210, left = 64, right = width - 28, top = 24, bottom = 164;
+    const values = periods.map(period => Number(period[field]) || 0);
+    const min = Math.min(0, ...values), max = Math.max(0, ...values);
+    const range = max - min || 1;
+    const x = i => periods.length < 2 ? (left + right) / 2 : left + i * (right - left) / (periods.length - 1);
+    const y = value => bottom - (value - min) / range * (bottom - top);
+    const points = values.map((value, i) => `${x(i)},${y(value)}`).join(" ");
+    const step = Math.max(1, Math.ceil(periods.length / Math.max(2, Math.floor((right-left)/44))));
+    const description = periods.map((period, i) => `${compactPeriodLabel(period)}: ${formatComparisonValue(values[i], unit, formatter)}`).join("; ");
+    plot.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="chart-title-${index} chart-desc-${index}"><desc id="chart-desc-${index}">${escape(description)}</desc>
+      ${[0, .5, 1].map(fraction => {
+        const value = min + range * fraction;
+        return `<line class="chart-gridline" x1="${left}" x2="${right}" y1="${y(value)}" y2="${y(value)}"/><text class="chart-axis" x="${left-8}" y="${y(value)+4}" text-anchor="end">${escape(new Intl.NumberFormat("pt-BR", {notation:"compact",maximumFractionDigits:1}).format(value))}</text>`;
+      }).join("")}
+      <polygon class="chart-area" points="${x(0)},${bottom} ${points} ${x(values.length-1)},${bottom}"/>
+      <polyline class="chart-line" points="${points}"/>
+      ${values.map((value, i) => `<circle class="chart-point" cx="${x(i)}" cy="${y(value)}" r="4"><title>${escape(compactPeriodLabel(periods[i]))}: ${escape(formatComparisonValue(value,unit,formatter))}</title></circle>${i % step === 0 || i === values.length-1 ? `<text class="chart-axis" x="${x(i)}" y="190" text-anchor="middle">${escape(compactPeriodLabel(periods[i]).slice(0,3))}</text>` : ""}`).join("")}
+      </svg>`;
+  });
+  draw();
+  if (host.chartObserver) host.chartObserver.disconnect();
+  let lastWidth = host.clientWidth;
+  host.chartObserver = new ResizeObserver(() => {
+    if (host.clientWidth === lastWidth) return;
+    lastWidth = host.clientWidth;
+    draw();
+  });
+  host.chartObserver.observe(host);
 }
 
 function renderNarrative() {
