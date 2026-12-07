@@ -12,9 +12,9 @@ body{min-width:0;overflow-x:visible;font-size:16px;line-height:1.5}
 .hero h1{font-size:clamp(28px,2.5vw,48px);line-height:1.1;letter-spacing:-1px;overflow-wrap:normal}
 .hero-subtitle{font-size:14px;letter-spacing:1px;margin:12px 0}
 .period-range{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
-.hero-art{position:relative;inset:auto;width:100%;height:auto;min-height:170px;align-self:stretch;opacity:1;background:#020403;border-radius:10px;overflow:hidden}
+.hero-art{position:relative;inset:auto;width:100%;height:clamp(220px,17vw,330px);min-height:220px;align-self:center;opacity:1;background:#020403;border-radius:10px;overflow:hidden}
 .hero-art .plant{display:none}
-.hero-art .truck-photo{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:.9}
+.hero-art .truck-photo{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 68%;opacity:1}
 .period-control{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;padding:18px 22px;margin-block:16px}
 .period-control label{font-size:16px;font-weight:700;color:var(--text)}
 .period-control p{font-size:14px;margin:3px 0 0;color:var(--muted)}
@@ -87,7 +87,7 @@ th{color:var(--muted)}
 }
 @media(max-width:700px){
 .shell{width:calc(100% - 24px)}.topbar{min-height:88px}.brand.brand-text{width:210px}.live-dot{display:none}
-.hero{grid-template-columns:1fr;padding-block:20px}.hero-art{min-height:140px}.hero h1{font-size:32px}.hero-subtitle{font-size:14px;letter-spacing:.5px}
+.hero{grid-template-columns:1fr;padding-block:20px}.hero-art{height:220px;min-height:220px}.hero h1{font-size:32px}.hero-subtitle{font-size:14px;letter-spacing:.5px}
 .period-control{padding:18px}.period-control>div,#periodSelect{width:100%}
 .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kpi{padding:16px;min-height:148px}.kpi-value{font-size:26px;letter-spacing:-.6px}.kpi-label{letter-spacing:.4px}
 .dashboard-grid>.panel,.monthly-section,.time-section,.stop-section{padding:18px}
@@ -100,7 +100,7 @@ th{color:var(--muted)}
 @media(max-width:360px){.kpi-grid,.mini-grid,.time-grid,.stop-grid,.pr-trip-overview{grid-template-columns:1fr}}
 @media print{
 @page{size:A4 landscape;margin:10mm}
-.shell{width:100%}.topbar{min-height:70px}.brand.brand-text{width:200px}.hero{grid-template-columns:1fr 1fr;padding-block:12px}.hero-art{min-height:110px}
+.shell{width:100%}.topbar{min-height:70px}.brand.brand-text{width:200px}.hero{grid-template-columns:1fr 1fr;padding-block:12px}.hero-art{height:110px;min-height:110px}
 .period-control,.scroll-hint{display:none!important}.kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.dashboard-grid{grid-template-columns:1fr 1fr}.mini-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .insight-grid{grid-template-columns:1fr}.time-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.stop-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .monthly-section{break-inside:avoid}.month-compare,.table-wrap,.pr-table-wrap{overflow:visible;max-height:none}.month-compare table,.table-wrap table,.pr-trip-table table{min-width:0;width:100%;table-layout:fixed}
@@ -128,7 +128,7 @@ th,td,.pr-table-wrap th,.pr-table-wrap td{padding:8px 5px;white-space:normal;ove
 @media print{
 body{font-size:11px;line-height:1.35}
 .topbar{min-height:0;padding-block:6px}.brand.brand-text{width:170px}.brand .official-logo{max-height:52px}
-.hero{padding-block:10px;gap:16px}.hero h1{font-size:28px}.hero-art{min-height:92px}.hero-subtitle,.period-range{font-size:11px;margin:6px 0}.eyebrow{font-size:10px}
+.hero{padding-block:10px;gap:16px}.hero h1{font-size:28px}.hero-art{height:92px;min-height:92px}.hero-subtitle,.period-range{font-size:11px;margin:6px 0}.eyebrow{font-size:10px}
 .kpi-grid{gap:8px;padding:8px 0 12px}.kpi{min-height:0;padding:10px}.kpi-label,.kpi-note,.kpi-unit{font-size:11px}.kpi-value{font-size:22px;margin-top:5px}
 .dashboard-grid{gap:10px}.dashboard-grid>.panel{padding:12px}.panel-heading{margin-bottom:10px;gap:8px}.panel-heading h2,.section-title h2{font-size:14px}.panel-heading p,.section-title p{font-size:10px}
 .study-list div{padding:5px 0}.study-list dt,.study-list dd{font-size:11px}.mini-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.mini-card{min-height:70px;padding:8px}.mini-card span,.mini-card em{font-size:10px}.mini-card strong{font-size:17px}
